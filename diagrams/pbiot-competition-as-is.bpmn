@@ -1,0 +1,529 @@
+<?xml version="1.0" encoding="utf-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_pbiot-competition-as-is" targetNamespace="https://sergeygalay.github.io/bpmn-editor/pbiot-competition-as-is">
+  <bpmn:collaboration id="Collaboration_pbiot-competition-as-is">
+    <bpmn:participant id="Participant_DPB" name="ДПБ ГО (Департамент производственной безопасности)" processRef="Process_DPB"/>
+    <bpmn:participant id="Participant_Branch" name="Филиал / РОКС НН" processRef="Process_Branch"/>
+    <bpmn:participant id="Participant_External" name="Смежные подразделения (ДБ / ИБ и ДКП)" processRef="Process_External"/>
+    <bpmn:messageFlow id="MF_StartBranch" sourceRef="DPB_SendStart" targetRef="BR_Start" name="Письмо, инструкция, Excel"/>
+    <bpmn:messageFlow id="MF_PkgToDPB" sourceRef="BR_SendPkg" targetRef="DPB_WaitPackages" name="ОРД, Excel, архив документов"/>
+    <bpmn:messageFlow id="MF_ToDB" sourceRef="DPB_SendDB" targetRef="EXT_SecStart" name="Служебная записка со списком"/>
+    <bpmn:messageFlow id="MF_FromDB" sourceRef="EXT_SecSend" targetRef="DPB_CatchDB" name="Согласование / отказ ДБ"/>
+    <bpmn:messageFlow id="MF_ToDKP" sourceRef="DPB_SendDKP" targetRef="EXT_HRStart" name="Утверждённый список победителей"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_DPB" name="ДПБ ГО — AS-IS" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Process_DPB">
+      <bpmn:lane id="Lane_DPB_Spec" name="Ответственный специалист ДПБ ГО">
+        <bpmn:flowNodeRef>DPB_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_Prep</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_SendStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_WaitPackages</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_MergeExcel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_CheckDocs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_GwDocs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_Clarify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_SendDB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_CatchDB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_GwDB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_Replace</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>DPB_SendDKP</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_DPB_Committee" name="Внутренний комитет ДПБ ГО">
+        <bpmn:flowNodeRef>DPB_CommReview</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="DPB_Start" name="Начало этапа (Личное / Командное)"/>
+    <bpmn:userTask id="DPB_Prep" name="Актуализировать критерии, инструкцию и Excel-формы"/>
+    <bpmn:sendTask id="DPB_SendStart" name="Направить письма, инструкцию и Excel в филиалы и РОКС"/>
+    <bpmn:intermediateCatchEvent id="DPB_WaitPackages" name="Получены пакеты данных от филиалов / РОКС">
+      <bpmn:messageEventDefinition id="ED_DPB_WaitPackages"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="DPB_MergeExcel" name="Свести данные в общий Excel и заполнить «голубые» поля ДПБ"/>
+    <bpmn:userTask id="DPB_CheckDocs" name="Отобрать лидеров и вручную проверить архив документов"/>
+    <bpmn:exclusiveGateway id="DPB_GwDocs" name="Баллы подтверждены?"/>
+    <bpmn:userTask id="DPB_Clarify" name="Запросить доп. документы по почте или снять балл"/>
+    <bpmn:userTask id="DPB_CommReview" name="Рассмотреть финалистов, доначислить +1 балл (ЛП) и утвердить список"/>
+    <bpmn:sendTask id="DPB_SendDB" name="Направить служебную записку со списком в ДБ / ИБ"/>
+    <bpmn:intermediateCatchEvent id="DPB_CatchDB" name="Получен ответ ДБ / ИБ">
+      <bpmn:messageEventDefinition id="ED_DPB_CatchDB"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="DPB_GwDB" name="Все кандидаты согласованы?"/>
+    <bpmn:userTask id="DPB_Replace" name="Исключить отклонённого и взять следующего по рейтингу"/>
+    <bpmn:sendTask id="DPB_SendDKP" name="Направить утверждённый список победителей в ДКП"/>
+    <bpmn:sequenceFlow id="F_DPB_1" sourceRef="DPB_Start" targetRef="DPB_Prep"/>
+    <bpmn:sequenceFlow id="F_DPB_2" sourceRef="DPB_Prep" targetRef="DPB_SendStart"/>
+    <bpmn:sequenceFlow id="F_DPB_3" sourceRef="DPB_SendStart" targetRef="DPB_WaitPackages"/>
+    <bpmn:sequenceFlow id="F_DPB_4" sourceRef="DPB_WaitPackages" targetRef="DPB_MergeExcel"/>
+    <bpmn:sequenceFlow id="F_DPB_5" sourceRef="DPB_MergeExcel" targetRef="DPB_CheckDocs"/>
+    <bpmn:sequenceFlow id="F_DPB_6" sourceRef="DPB_CheckDocs" targetRef="DPB_GwDocs"/>
+    <bpmn:sequenceFlow id="F_DPB_7_No" sourceRef="DPB_GwDocs" targetRef="DPB_Clarify" name="Нет"/>
+    <bpmn:sequenceFlow id="F_DPB_8_Loop" sourceRef="DPB_Clarify" targetRef="DPB_CheckDocs"/>
+    <bpmn:sequenceFlow id="F_DPB_9_Yes" sourceRef="DPB_GwDocs" targetRef="DPB_CommReview" name="Да"/>
+    <bpmn:sequenceFlow id="F_DPB_10" sourceRef="DPB_CommReview" targetRef="DPB_SendDB"/>
+    <bpmn:sequenceFlow id="F_DPB_11" sourceRef="DPB_SendDB" targetRef="DPB_CatchDB"/>
+    <bpmn:sequenceFlow id="F_DPB_12" sourceRef="DPB_CatchDB" targetRef="DPB_GwDB"/>
+    <bpmn:sequenceFlow id="F_DPB_13_No" sourceRef="DPB_GwDB" targetRef="DPB_Replace" name="Нет"/>
+    <bpmn:sequenceFlow id="F_DPB_14_Loop" sourceRef="DPB_Replace" targetRef="DPB_SendDB"/>
+    <bpmn:sequenceFlow id="F_DPB_15_Yes" sourceRef="DPB_GwDB" targetRef="DPB_SendDKP" name="Да"/>
+  </bpmn:process>
+  <bpmn:process id="Process_Branch" name="Филиал / РОКС НН — AS-IS" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Process_Branch">
+      <bpmn:lane id="Lane_Branch_Workers" name="Работник / Непосредственный рук. / Рук. ВСП">
+        <bpmn:flowNodeRef>BR_WorkerAsk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BR_Chain</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Branch_HSE" name="Отдел / служба ПБиОТ и Комитет филиала / РОКС">
+        <bpmn:flowNodeRef>BR_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BR_GwPart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BR_EndNoPart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BR_GwTrack</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BR_LP_Excel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BR_LP_ORD</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BR_Team_Excel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BR_MergeTrack</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BR_SendPkg</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BR_End</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="BR_Start" name="Получены письма и формы от ДПБ ГО">
+      <bpmn:messageEventDefinition id="ED_BR_Start"/>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="BR_GwPart" name="Филиал / РОКС участвует?"/>
+    <bpmn:endEvent id="BR_EndNoPart" name="Уведомление в ДПБ об отсутствии участников"/>
+    <bpmn:exclusiveGateway id="BR_GwTrack" name="Этап соревнования?"/>
+    <bpmn:manualTask id="BR_WorkerAsk" name="Устное обращение работника к руководителю"/>
+    <bpmn:manualTask id="BR_Chain" name="Сбор списков и материалов: рук. -&gt; рук. ВСП -&gt; ПБиОТ"/>
+    <bpmn:userTask id="BR_LP_Excel" name="Собрать архив документов и заполнить Excel (ЛП)"/>
+    <bpmn:userTask id="BR_LP_ORD" name="Подвести итоги Комитетом филиала и издать ОРД"/>
+    <bpmn:userTask id="BR_Team_Excel" name="Собрать показатели предприятия и заполнить Excel (КЭ)"/>
+    <bpmn:exclusiveGateway id="BR_MergeTrack"/>
+    <bpmn:sendTask id="BR_SendPkg" name="Направить ОРД, Excel и архив документов в ДПБ ГО (почта/папка)"/>
+    <bpmn:endEvent id="BR_End" name="Пакет отправлен в ДПБ ГО"/>
+    <bpmn:sequenceFlow id="F_BR_1" sourceRef="BR_Start" targetRef="BR_GwPart"/>
+    <bpmn:sequenceFlow id="F_BR_2_No" sourceRef="BR_GwPart" targetRef="BR_EndNoPart" name="Нет"/>
+    <bpmn:sequenceFlow id="F_BR_3_Yes" sourceRef="BR_GwPart" targetRef="BR_GwTrack" name="Да"/>
+    <bpmn:sequenceFlow id="F_BR_4_LP" sourceRef="BR_GwTrack" targetRef="BR_WorkerAsk" name="Личное первенство"/>
+    <bpmn:sequenceFlow id="F_BR_5" sourceRef="BR_WorkerAsk" targetRef="BR_Chain"/>
+    <bpmn:sequenceFlow id="F_BR_6" sourceRef="BR_Chain" targetRef="BR_LP_Excel"/>
+    <bpmn:sequenceFlow id="F_BR_7" sourceRef="BR_LP_Excel" targetRef="BR_LP_ORD"/>
+    <bpmn:sequenceFlow id="F_BR_8" sourceRef="BR_LP_ORD" targetRef="BR_MergeTrack"/>
+    <bpmn:sequenceFlow id="F_BR_9_Team" sourceRef="BR_GwTrack" targetRef="BR_Team_Excel" name="Командный этап"/>
+    <bpmn:sequenceFlow id="F_BR_10" sourceRef="BR_Team_Excel" targetRef="BR_MergeTrack"/>
+    <bpmn:sequenceFlow id="F_BR_11" sourceRef="BR_MergeTrack" targetRef="BR_SendPkg"/>
+    <bpmn:sequenceFlow id="F_BR_12" sourceRef="BR_SendPkg" targetRef="BR_End"/>
+  </bpmn:process>
+  <bpmn:process id="Process_External" name="Смежные подразделения — AS-IS" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Process_External">
+      <bpmn:lane id="Lane_Ext_Sec" name="Департамент безопасности / ИБ (ДБ / ИБ)">
+        <bpmn:flowNodeRef>EXT_SecStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EXT_SecCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EXT_SecSend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EXT_SecEnd</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ext_HR" name="Департамент кадровой политики (ДКП)">
+        <bpmn:flowNodeRef>EXT_HRStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EXT_HROrder</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EXT_HREnd</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="EXT_SecStart" name="Получена служебная записка от ДПБ ГО">
+      <bpmn:messageEventDefinition id="ED_EXT_SecStart"/>
+    </bpmn:startEvent>
+    <bpmn:userTask id="EXT_SecCheck" name="Проверить кандидатов (нарушения, взыскания, лояльность)"/>
+    <bpmn:sendTask id="EXT_SecSend" name="Направить решение (согласовано / отказ) в ДПБ ГО"/>
+    <bpmn:endEvent id="EXT_SecEnd" name="Проверка ДБ / ИБ завершена"/>
+    <bpmn:startEvent id="EXT_HRStart" name="Получен список победителей от ДПБ ГО">
+      <bpmn:messageEventDefinition id="ED_EXT_HRStart"/>
+    </bpmn:startEvent>
+    <bpmn:userTask id="EXT_HROrder" name="Оформить приказ, заказать плакетки и направить на места"/>
+    <bpmn:endEvent id="EXT_HREnd" name="Победители награждены на местах"/>
+    <bpmn:sequenceFlow id="F_EXT_1" sourceRef="EXT_SecStart" targetRef="EXT_SecCheck"/>
+    <bpmn:sequenceFlow id="F_EXT_2" sourceRef="EXT_SecCheck" targetRef="EXT_SecSend"/>
+    <bpmn:sequenceFlow id="F_EXT_3" sourceRef="EXT_SecSend" targetRef="EXT_SecEnd"/>
+    <bpmn:sequenceFlow id="F_EXT_4" sourceRef="EXT_HRStart" targetRef="EXT_HROrder"/>
+    <bpmn:sequenceFlow id="F_EXT_5" sourceRef="EXT_HROrder" targetRef="EXT_HREnd"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_pbiot-competition-as-is">
+    <bpmndi:BPMNPlane id="BPMNPlane_pbiot-competition-as-is" bpmnElement="Collaboration_pbiot-competition-as-is">
+      <bpmndi:BPMNShape id="Participant_DPB_di" bpmnElement="Participant_DPB" isHorizontal="true">
+        <dc:Bounds x="40" y="40" width="3350" height="460"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_DPB_Spec_di" bpmnElement="Lane_DPB_Spec" isHorizontal="true">
+        <dc:Bounds x="70" y="40" width="3320" height="280"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_DPB_Committee_di" bpmnElement="Lane_DPB_Committee" isHorizontal="true">
+        <dc:Bounds x="70" y="320" width="3320" height="180"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_Branch_di" bpmnElement="Participant_Branch" isHorizontal="true">
+        <dc:Bounds x="40" y="540" width="3350" height="540"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Branch_Workers_di" bpmnElement="Lane_Branch_Workers" isHorizontal="true">
+        <dc:Bounds x="70" y="540" width="3320" height="210"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Branch_HSE_di" bpmnElement="Lane_Branch_HSE" isHorizontal="true">
+        <dc:Bounds x="70" y="750" width="3320" height="330"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_External_di" bpmnElement="Participant_External" isHorizontal="true">
+        <dc:Bounds x="40" y="1120" width="3350" height="340"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Ext_Sec_di" bpmnElement="Lane_Ext_Sec" isHorizontal="true">
+        <dc:Bounds x="70" y="1120" width="3320" height="170"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Ext_HR_di" bpmnElement="Lane_Ext_HR" isHorizontal="true">
+        <dc:Bounds x="70" y="1290" width="3320" height="170"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_Start_di" bpmnElement="DPB_Start">
+        <dc:Bounds x="122" y="142" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="70" y="186" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_Prep_di" bpmnElement="DPB_Prep">
+        <dc:Bounds x="222" y="122" width="175" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_SendStart_di" bpmnElement="DPB_SendStart">
+        <dc:Bounds x="437" y="122" width="185" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_WaitPackages_di" bpmnElement="DPB_WaitPackages">
+        <dc:Bounds x="1602" y="142" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1550" y="186" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_MergeExcel_di" bpmnElement="DPB_MergeExcel">
+        <dc:Bounds x="1732" y="122" width="195" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_CheckDocs_di" bpmnElement="DPB_CheckDocs">
+        <dc:Bounds x="1977" y="122" width="185" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_GwDocs_di" bpmnElement="DPB_GwDocs" isMarkerVisible="true">
+        <dc:Bounds x="2225" y="135" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2180" y="93" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_Clarify_di" bpmnElement="DPB_Clarify">
+        <dc:Bounds x="2155" y="232" width="190" height="66"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_CommReview_di" bpmnElement="DPB_CommReview">
+        <dc:Bounds x="2375" y="372" width="210" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_SendDB_di" bpmnElement="DPB_SendDB">
+        <dc:Bounds x="2600" y="122" width="180" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_CatchDB_di" bpmnElement="DPB_CatchDB">
+        <dc:Bounds x="2882" y="142" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2830" y="186" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_GwDB_di" bpmnElement="DPB_GwDB" isMarkerVisible="true">
+        <dc:Bounds x="3025" y="135" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2980" y="93" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_Replace_di" bpmnElement="DPB_Replace">
+        <dc:Bounds x="2772" y="232" width="195" height="66"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DPB_SendDKP_di" bpmnElement="DPB_SendDKP">
+        <dc:Bounds x="3140" y="122" width="180" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_Start_di" bpmnElement="BR_Start">
+        <dc:Bounds x="512" y="812" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="460" y="856" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_GwPart_di" bpmnElement="BR_GwPart" isMarkerVisible="true">
+        <dc:Bounds x="645" y="805" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="600" y="763" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_EndNoPart_di" bpmnElement="BR_EndNoPart">
+        <dc:Bounds x="652" y="977" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="600" y="1021" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_GwTrack_di" bpmnElement="BR_GwTrack" isMarkerVisible="true">
+        <dc:Bounds x="785" y="805" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="740" y="763" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_WorkerAsk_di" bpmnElement="BR_WorkerAsk">
+        <dc:Bounds x="727" y="607" width="165" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_Chain_di" bpmnElement="BR_Chain">
+        <dc:Bounds x="945" y="607" width="190" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_LP_Excel_di" bpmnElement="BR_LP_Excel">
+        <dc:Bounds x="952" y="792" width="175" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_LP_ORD_di" bpmnElement="BR_LP_ORD">
+        <dc:Bounds x="1172" y="792" width="175" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_Team_Excel_di" bpmnElement="BR_Team_Excel">
+        <dc:Bounds x="1050" y="957" width="200" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_MergeTrack_di" bpmnElement="BR_MergeTrack" isMarkerVisible="true">
+        <dc:Bounds x="1395" y="865" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_SendPkg_di" bpmnElement="BR_SendPkg">
+        <dc:Bounds x="1522" y="852" width="195" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BR_End_di" bpmnElement="BR_End">
+        <dc:Bounds x="1782" y="872" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1730" y="916" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EXT_SecStart_di" bpmnElement="EXT_SecStart">
+        <dc:Bounds x="2672" y="1187" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2620" y="1231" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EXT_SecCheck_di" bpmnElement="EXT_SecCheck">
+        <dc:Bounds x="2745" y="1167" width="190" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EXT_SecSend_di" bpmnElement="EXT_SecSend">
+        <dc:Bounds x="2975" y="1167" width="170" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EXT_SecEnd_di" bpmnElement="EXT_SecEnd">
+        <dc:Bounds x="3182" y="1187" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3226" y="1187" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EXT_HRStart_di" bpmnElement="EXT_HRStart">
+        <dc:Bounds x="3212" y="1357" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3160" y="1401" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EXT_HROrder_di" bpmnElement="EXT_HROrder">
+        <dc:Bounds x="2905" y="1337" width="210" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EXT_HREnd_di" bpmnElement="EXT_HREnd">
+        <dc:Bounds x="2802" y="1357" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2654" y="1357" width="140" height="40"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F_DPB_1_di" bpmnElement="F_DPB_1">
+        <di:waypoint x="158" y="160"/>
+        <di:waypoint x="222" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_2_di" bpmnElement="F_DPB_2">
+        <di:waypoint x="397" y="160"/>
+        <di:waypoint x="437" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_3_di" bpmnElement="F_DPB_3">
+        <di:waypoint x="622" y="160"/>
+        <di:waypoint x="1602" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_4_di" bpmnElement="F_DPB_4">
+        <di:waypoint x="1638" y="160"/>
+        <di:waypoint x="1732" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_5_di" bpmnElement="F_DPB_5">
+        <di:waypoint x="1927" y="160"/>
+        <di:waypoint x="1977" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_6_di" bpmnElement="F_DPB_6">
+        <di:waypoint x="2162" y="160"/>
+        <di:waypoint x="2225" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_7_No_di" bpmnElement="F_DPB_7_No">
+        <di:waypoint x="2250" y="185"/>
+        <di:waypoint x="2250" y="232"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2258" y="195" width="30" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_8_Loop_di" bpmnElement="F_DPB_8_Loop">
+        <di:waypoint x="2155" y="265"/>
+        <di:waypoint x="2070" y="265"/>
+        <di:waypoint x="2069" y="198"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_9_Yes_di" bpmnElement="F_DPB_9_Yes">
+        <di:waypoint x="2275" y="160"/>
+        <di:waypoint x="2320" y="160"/>
+        <di:waypoint x="2320" y="410"/>
+        <di:waypoint x="2375" y="410"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2282" y="138" width="25" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_10_di" bpmnElement="F_DPB_10">
+        <di:waypoint x="2585" y="410"/>
+        <di:waypoint x="2690" y="410"/>
+        <di:waypoint x="2690" y="198"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_11_di" bpmnElement="F_DPB_11">
+        <di:waypoint x="2780" y="160"/>
+        <di:waypoint x="2882" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_12_di" bpmnElement="F_DPB_12">
+        <di:waypoint x="2918" y="160"/>
+        <di:waypoint x="3025" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_13_No_di" bpmnElement="F_DPB_13_No">
+        <di:waypoint x="3050" y="185"/>
+        <di:waypoint x="3050" y="265"/>
+        <di:waypoint x="2967" y="265"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3056" y="200" width="30" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_14_Loop_di" bpmnElement="F_DPB_14_Loop">
+        <di:waypoint x="2772" y="265"/>
+        <di:waypoint x="2650" y="265"/>
+        <di:waypoint x="2650" y="220"/>
+        <di:waypoint x="2690" y="198"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_DPB_15_Yes_di" bpmnElement="F_DPB_15_Yes">
+        <di:waypoint x="3075" y="160"/>
+        <di:waypoint x="3140" y="160"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3085" y="138" width="25" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_1_di" bpmnElement="F_BR_1">
+        <di:waypoint x="548" y="830"/>
+        <di:waypoint x="645" y="830"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_2_No_di" bpmnElement="F_BR_2_No">
+        <di:waypoint x="670" y="855"/>
+        <di:waypoint x="670" y="977"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="678" y="900" width="30" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_3_Yes_di" bpmnElement="F_BR_3_Yes">
+        <di:waypoint x="695" y="830"/>
+        <di:waypoint x="785" y="830"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="725" y="808" width="25" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_4_LP_di" bpmnElement="F_BR_4_LP">
+        <di:waypoint x="810" y="805"/>
+        <di:waypoint x="810" y="744"/>
+        <di:waypoint x="809" y="744"/>
+        <di:waypoint x="809" y="683"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="818" y="725" width="125" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_5_di" bpmnElement="F_BR_5">
+        <di:waypoint x="892" y="645"/>
+        <di:waypoint x="945" y="645"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_6_di" bpmnElement="F_BR_6">
+        <di:waypoint x="1040" y="683"/>
+        <di:waypoint x="1040" y="737"/>
+        <di:waypoint x="1039" y="737"/>
+        <di:waypoint x="1039" y="792"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_7_di" bpmnElement="F_BR_7">
+        <di:waypoint x="1127" y="830"/>
+        <di:waypoint x="1172" y="830"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_8_di" bpmnElement="F_BR_8">
+        <di:waypoint x="1347" y="830"/>
+        <di:waypoint x="1420" y="830"/>
+        <di:waypoint x="1420" y="865"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_9_Team_di" bpmnElement="F_BR_9_Team">
+        <di:waypoint x="810" y="855"/>
+        <di:waypoint x="810" y="995"/>
+        <di:waypoint x="1050" y="995"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="820" y="972" width="120" height="20"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_10_di" bpmnElement="F_BR_10">
+        <di:waypoint x="1250" y="995"/>
+        <di:waypoint x="1420" y="995"/>
+        <di:waypoint x="1420" y="915"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_11_di" bpmnElement="F_BR_11">
+        <di:waypoint x="1445" y="890"/>
+        <di:waypoint x="1522" y="890"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_BR_12_di" bpmnElement="F_BR_12">
+        <di:waypoint x="1717" y="890"/>
+        <di:waypoint x="1782" y="890"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_EXT_1_di" bpmnElement="F_EXT_1">
+        <di:waypoint x="2708" y="1205"/>
+        <di:waypoint x="2745" y="1205"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_EXT_2_di" bpmnElement="F_EXT_2">
+        <di:waypoint x="2935" y="1205"/>
+        <di:waypoint x="2975" y="1205"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_EXT_3_di" bpmnElement="F_EXT_3">
+        <di:waypoint x="3145" y="1205"/>
+        <di:waypoint x="3182" y="1205"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_EXT_4_di" bpmnElement="F_EXT_4">
+        <di:waypoint x="3212" y="1375"/>
+        <di:waypoint x="3115" y="1375"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_EXT_5_di" bpmnElement="F_EXT_5">
+        <di:waypoint x="2905" y="1375"/>
+        <di:waypoint x="2838" y="1375"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_StartBranch_di" bpmnElement="MF_StartBranch">
+        <di:waypoint x="529" y="198"/>
+        <di:waypoint x="529" y="505"/>
+        <di:waypoint x="530" y="505"/>
+        <di:waypoint x="530" y="812"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="540" y="505" width="145" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_PkgToDPB_di" bpmnElement="MF_PkgToDPB">
+        <di:waypoint x="1619" y="852"/>
+        <di:waypoint x="1619" y="515"/>
+        <di:waypoint x="1620" y="515"/>
+        <di:waypoint x="1620" y="178"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1630" y="505" width="165" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_ToDB_di" bpmnElement="MF_ToDB">
+        <di:waypoint x="2780" y="160"/>
+        <di:waypoint x="2810" y="160"/>
+        <di:waypoint x="2810" y="515"/>
+        <di:waypoint x="2690" y="515"/>
+        <di:waypoint x="2690" y="1187"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2700" y="1085" width="160" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_FromDB_di" bpmnElement="MF_FromDB">
+        <di:waypoint x="3060" y="1167"/>
+        <di:waypoint x="3060" y="1100"/>
+        <di:waypoint x="2980" y="1100"/>
+        <di:waypoint x="2980" y="340"/>
+        <di:waypoint x="2900" y="340"/>
+        <di:waypoint x="2900" y="178"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2990" y="505" width="145" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_ToDKP_di" bpmnElement="MF_ToDKP">
+        <di:waypoint x="3230" y="198"/>
+        <di:waypoint x="3230" y="1357"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3240" y="1085" width="140" height="32"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
