@@ -1,0 +1,786 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_pbiot-competition-team-to-be" targetNamespace="http://nornikel.ru/bpmn/pbiot-competition-team-to-be" exporter="sergeygalay/bpmn-editor" exporterVersion="2.0">
+  <bpmn:collaboration id="Collab_pbiot-competition-team-to-be">
+    <bpmn:participant id="Participant_KE_BR_TB" name="Филиал / РОКС НН [веб-версия «Суперники»]" processRef="Process_KE_BR_TB"/>
+    <bpmn:participant id="Participant_KE_DPB_TB" name="ДПБ ГО [веб-версия «Суперники»]" processRef="Process_KE_DPB_TB"/>
+    <bpmn:participant id="Participant_KE_Ext_TB" name="Внешний контур (вне «Суперники»)" processRef="Process_KE_Ext_TB"/>
+    <bpmn:messageFlow id="KTMF_Pub" sourceRef="KT_D_Publish" targetRef="KT_B_Start" name="Публикация правил КЭ"/>
+    <bpmn:messageFlow id="KTMF_Pkg" sourceRef="KT_B_SendDPB" targetRef="KT_D_CatchPkg" name="Формы КЭ и файлы"/>
+    <bpmn:messageFlow id="KTMF_ReqFile" sourceRef="KT_D_ReqFile" targetRef="KT_B_UpStart" name="Запрос файла"/>
+    <bpmn:messageFlow id="KTMF_SendFile" sourceRef="KT_B_UpSend" targetRef="KT_D_CatchFile" name="Дозагруженный файл"/>
+    <bpmn:messageFlow id="KTMF_ToDB" sourceRef="KT_D_ExportDB" targetRef="KT_E_SecStart" name="Реестр и файлы ДБ / ИБ"/>
+    <bpmn:messageFlow id="KTMF_FromDB" sourceRef="KT_E_SecSend" targetRef="KT_D_CatchDB" name="Решение ДБ / ИБ"/>
+    <bpmn:messageFlow id="KTMF_ToDKP" sourceRef="KT_D_PublishWin" targetRef="KT_E_HRStart" name="Итоговый реестр в ДКП"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_KE_BR_TB" name="Филиал / РОКС НН [веб-версия «Суперники»]" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Process_KE_BR_TB">
+      <bpmn:lane id="Lane_KE_TB_HSE" name="Служба ПБиОТ филиала / РОКС НН">
+        <bpmn:flowNodeRef>KT_B_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_B_GwPart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_B_NoPart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_B_EndNoPart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_B_MergeFill</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_B_Fill</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_B_SendDPB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_B_End</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_B_UpStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_B_UpSend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_B_UpEnd</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_KE_TB_BR_Comm" name="Комитет филиала / РОКС НН">
+        <bpmn:flowNodeRef>KT_B_Comm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_B_GwComm</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="KT_B_Start" name="Открыт сезон КЭ в «Супернике»">
+      <bpmn:outgoing>KTF_B1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_KT_B_Start"/>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="KT_B_GwPart" name="Предприятие участвует?">
+      <bpmn:incoming>KTF_B1</bpmn:incoming>
+      <bpmn:outgoing>KTF_B2_No</bpmn:outgoing>
+      <bpmn:outgoing>KTF_B2_Yes</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="KT_B_NoPart" name="Зафиксировать неучастие (служба / Комитет / спец. ДПБ ГО)">
+      <bpmn:incoming>KTF_B2_No</bpmn:incoming>
+      <bpmn:outgoing>KTF_B3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="KT_B_EndNoPart" name="Неучастие зафиксировано">
+      <bpmn:incoming>KTF_B3</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="KT_B_MergeFill">
+      <bpmn:incoming>KTF_B2_Yes</bpmn:incoming>
+      <bpmn:incoming>KTF_B7_Rew</bpmn:incoming>
+      <bpmn:outgoing>KTF_B4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="KT_B_Fill" name="Заполнить показатели КЭ (сборные — отдельно по подразд. с автосуммированием)">
+      <bpmn:incoming>KTF_B4</bpmn:incoming>
+      <bpmn:outgoing>KTF_B5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="KT_B_SendDPB" name="Отправить форму КЭ в ДПБ ГО (цифры блокируются)">
+      <bpmn:incoming>KTF_B7_Yes</bpmn:incoming>
+      <bpmn:outgoing>KTF_B8</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="KT_B_End" name="Форма КЭ передана">
+      <bpmn:incoming>KTF_B8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="KT_B_UpStart" name="Запрос файла от ДПБ ГО">
+      <bpmn:outgoing>KTF_B9</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_KT_B_UpStart"/>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="KT_B_UpSend" name="Доприкрепить файлы к форме (без возврата статуса и правки цифр)">
+      <bpmn:incoming>KTF_B9</bpmn:incoming>
+      <bpmn:outgoing>KTF_B10</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="KT_B_UpEnd" name="Файлы дозагружены">
+      <bpmn:incoming>KTF_B10</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="KT_B_Comm" name="Проверить достоверность и согласовать форму КЭ">
+      <bpmn:incoming>KTF_B5</bpmn:incoming>
+      <bpmn:outgoing>KTF_B6</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="KT_B_GwComm" name="Согласовано?">
+      <bpmn:incoming>KTF_B6</bpmn:incoming>
+      <bpmn:outgoing>KTF_B7_Rew</bpmn:outgoing>
+      <bpmn:outgoing>KTF_B7_Yes</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="KTF_B1" sourceRef="KT_B_Start" targetRef="KT_B_GwPart"/>
+    <bpmn:sequenceFlow id="KTF_B2_No" sourceRef="KT_B_GwPart" targetRef="KT_B_NoPart" name="Нет"/>
+    <bpmn:sequenceFlow id="KTF_B3" sourceRef="KT_B_NoPart" targetRef="KT_B_EndNoPart"/>
+    <bpmn:sequenceFlow id="KTF_B2_Yes" sourceRef="KT_B_GwPart" targetRef="KT_B_MergeFill" name="Да"/>
+    <bpmn:sequenceFlow id="KTF_B4" sourceRef="KT_B_MergeFill" targetRef="KT_B_Fill"/>
+    <bpmn:sequenceFlow id="KTF_B5" sourceRef="KT_B_Fill" targetRef="KT_B_Comm"/>
+    <bpmn:sequenceFlow id="KTF_B6" sourceRef="KT_B_Comm" targetRef="KT_B_GwComm"/>
+    <bpmn:sequenceFlow id="KTF_B7_Rew" sourceRef="KT_B_GwComm" targetRef="KT_B_MergeFill" name="Доработка"/>
+    <bpmn:sequenceFlow id="KTF_B7_Yes" sourceRef="KT_B_GwComm" targetRef="KT_B_SendDPB" name="Да"/>
+    <bpmn:sequenceFlow id="KTF_B8" sourceRef="KT_B_SendDPB" targetRef="KT_B_End"/>
+    <bpmn:sequenceFlow id="KTF_B9" sourceRef="KT_B_UpStart" targetRef="KT_B_UpSend"/>
+    <bpmn:sequenceFlow id="KTF_B10" sourceRef="KT_B_UpSend" targetRef="KT_B_UpEnd"/>
+  </bpmn:process>
+  <bpmn:process id="Process_KE_DPB_TB" name="ДПБ ГО [веб-версия «Суперники»]" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Process_KE_DPB_TB">
+      <bpmn:lane id="Lane_KE_TB_DPB_Spec" name="Администратор (сотр. ДПБ ГО) / Специалист ДПБ ГО">
+        <bpmn:flowNodeRef>KT_D_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_Config</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_Publish</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_CatchPkg</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_OwnFields</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_AutoCalc</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_MergeCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_Verify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_GwVerify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_Adjust</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_ReqFile</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_CatchFile</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_MergeComm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_MergeDB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_ExportDB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_CatchDB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_FixStatus</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_GwDB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_NextEnt</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_PublishWin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_D_End</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_KE_TB_DPB_Comm" name="Комитет ДПБ ГО">
+        <bpmn:flowNodeRef>KT_D_Comm</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="KT_D_Start" name="Старт сезона КЭ">
+      <bpmn:outgoing>KTF_D1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="KT_D_Config" name="Настроить сезон КЭ, гибкие сроки, 6 групп, сборные и критерии (2025 г.)">
+      <bpmn:incoming>KTF_D1</bpmn:incoming>
+      <bpmn:outgoing>KTF_D2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="KT_D_Publish" name="Опубликовать правила и открыть КЭ в «Супернике»">
+      <bpmn:incoming>KTF_D2</bpmn:incoming>
+      <bpmn:outgoing>KTF_D3</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="KT_D_CatchPkg" name="Получены формы КЭ">
+      <bpmn:incoming>KTF_D3</bpmn:incoming>
+      <bpmn:outgoing>KTF_D4</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_KT_D_CatchPkg"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="KT_D_OwnFields" name="Внести показатели зоны отв. ДПБ ГО (НС, аварии, обучение КБ, Хадсон)">
+      <bpmn:incoming>KTF_D4</bpmn:incoming>
+      <bpmn:outgoing>KTF_D5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="KT_D_AutoCalc" name="Авторасчёт всех разделов КЭ (ПО &lt;10% = 0 б) и отсек. факторов (НС, N/N-1)">
+      <bpmn:incoming>KTF_D5</bpmn:incoming>
+      <bpmn:outgoing>KTF_D6</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="KT_D_MergeCheck">
+      <bpmn:incoming>KTF_D6</bpmn:incoming>
+      <bpmn:incoming>KTF_D10_Back</bpmn:incoming>
+      <bpmn:outgoing>KTF_D7</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="KT_D_Verify" name="Прицельно проверить документы лидеров по 6 группам">
+      <bpmn:incoming>KTF_D7</bpmn:incoming>
+      <bpmn:outgoing>KTF_D8</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="KT_D_GwVerify" name="Итог проверки?">
+      <bpmn:incoming>KTF_D8</bpmn:incoming>
+      <bpmn:outgoing>KTF_D9_Ok</bpmn:outgoing>
+      <bpmn:outgoing>KTF_D9_Adj</bpmn:outgoing>
+      <bpmn:outgoing>KTF_D9_File</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="KT_D_Adjust" name="Скорректировать балл (+/-) с комментарием">
+      <bpmn:incoming>KTF_D9_Adj</bpmn:incoming>
+      <bpmn:outgoing>KTF_D10_Adj</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="KT_D_ReqFile" name="Запросить дозагрузку файла (без возврата)">
+      <bpmn:incoming>KTF_D9_File</bpmn:incoming>
+      <bpmn:outgoing>KTF_D10_Req</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="KT_D_CatchFile" name="Файлы получены">
+      <bpmn:incoming>KTF_D10_Req</bpmn:incoming>
+      <bpmn:outgoing>KTF_D10_Back</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_KT_D_CatchFile"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="KT_D_MergeComm">
+      <bpmn:incoming>KTF_D9_Ok</bpmn:incoming>
+      <bpmn:incoming>KTF_D10_Adj</bpmn:incoming>
+      <bpmn:outgoing>KTF_D11_Comm</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="KT_D_MergeDB">
+      <bpmn:incoming>KTF_D12_DB</bpmn:incoming>
+      <bpmn:incoming>KTF_D18_Back</bpmn:incoming>
+      <bpmn:outgoing>KTF_D13</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="KT_D_ExportDB" name="Выгрузить реестр и файлы КЭ в ДБ / ИБ">
+      <bpmn:incoming>KTF_D13</bpmn:incoming>
+      <bpmn:outgoing>KTF_D14</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="KT_D_CatchDB" name="Ответ ДБ / ИБ">
+      <bpmn:incoming>KTF_D14</bpmn:incoming>
+      <bpmn:outgoing>KTF_D15</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_KT_D_CatchDB"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="KT_D_FixStatus" name="Зафиксировать статус ДБ / ИБ (спец., Ком., админ)">
+      <bpmn:incoming>KTF_D15</bpmn:incoming>
+      <bpmn:outgoing>KTF_D16</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="KT_D_GwDB" name="Все согласованы?">
+      <bpmn:incoming>KTF_D16</bpmn:incoming>
+      <bpmn:outgoing>KTF_D17_No</bpmn:outgoing>
+      <bpmn:outgoing>KTF_D17_Yes</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="KT_D_NextEnt" name="Отклонить и перевести следующее предприятие в группе">
+      <bpmn:incoming>KTF_D17_No</bpmn:incoming>
+      <bpmn:outgoing>KTF_D18_Back</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="KT_D_PublishWin" name="Опубликовать победителей КЭ, Карты (.xlsx) и реестр в ДКП">
+      <bpmn:incoming>KTF_D17_Yes</bpmn:incoming>
+      <bpmn:outgoing>KTF_D19</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="KT_D_End" name="Итоги КЭ опубликованы">
+      <bpmn:incoming>KTF_D19</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="KT_D_Comm" name="Рассмотреть закрытый рейтинг по 6 группам, равенство (без +1 б), утв. список">
+      <bpmn:incoming>KTF_D11_Comm</bpmn:incoming>
+      <bpmn:outgoing>KTF_D12_DB</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="KTF_D1" sourceRef="KT_D_Start" targetRef="KT_D_Config"/>
+    <bpmn:sequenceFlow id="KTF_D2" sourceRef="KT_D_Config" targetRef="KT_D_Publish"/>
+    <bpmn:sequenceFlow id="KTF_D3" sourceRef="KT_D_Publish" targetRef="KT_D_CatchPkg"/>
+    <bpmn:sequenceFlow id="KTF_D4" sourceRef="KT_D_CatchPkg" targetRef="KT_D_OwnFields"/>
+    <bpmn:sequenceFlow id="KTF_D5" sourceRef="KT_D_OwnFields" targetRef="KT_D_AutoCalc"/>
+    <bpmn:sequenceFlow id="KTF_D6" sourceRef="KT_D_AutoCalc" targetRef="KT_D_MergeCheck"/>
+    <bpmn:sequenceFlow id="KTF_D7" sourceRef="KT_D_MergeCheck" targetRef="KT_D_Verify"/>
+    <bpmn:sequenceFlow id="KTF_D8" sourceRef="KT_D_Verify" targetRef="KT_D_GwVerify"/>
+    <bpmn:sequenceFlow id="KTF_D9_Ok" sourceRef="KT_D_GwVerify" targetRef="KT_D_MergeComm" name="Подтв."/>
+    <bpmn:sequenceFlow id="KTF_D9_Adj" sourceRef="KT_D_GwVerify" targetRef="KT_D_Adjust" name="Правка +/-"/>
+    <bpmn:sequenceFlow id="KTF_D9_File" sourceRef="KT_D_GwVerify" targetRef="KT_D_ReqFile" name="Нужен файл"/>
+    <bpmn:sequenceFlow id="KTF_D10_Adj" sourceRef="KT_D_Adjust" targetRef="KT_D_MergeComm"/>
+    <bpmn:sequenceFlow id="KTF_D10_Req" sourceRef="KT_D_ReqFile" targetRef="KT_D_CatchFile"/>
+    <bpmn:sequenceFlow id="KTF_D10_Back" sourceRef="KT_D_CatchFile" targetRef="KT_D_MergeCheck"/>
+    <bpmn:sequenceFlow id="KTF_D11_Comm" sourceRef="KT_D_MergeComm" targetRef="KT_D_Comm"/>
+    <bpmn:sequenceFlow id="KTF_D12_DB" sourceRef="KT_D_Comm" targetRef="KT_D_MergeDB"/>
+    <bpmn:sequenceFlow id="KTF_D13" sourceRef="KT_D_MergeDB" targetRef="KT_D_ExportDB"/>
+    <bpmn:sequenceFlow id="KTF_D14" sourceRef="KT_D_ExportDB" targetRef="KT_D_CatchDB"/>
+    <bpmn:sequenceFlow id="KTF_D15" sourceRef="KT_D_CatchDB" targetRef="KT_D_FixStatus"/>
+    <bpmn:sequenceFlow id="KTF_D16" sourceRef="KT_D_FixStatus" targetRef="KT_D_GwDB"/>
+    <bpmn:sequenceFlow id="KTF_D17_No" sourceRef="KT_D_GwDB" targetRef="KT_D_NextEnt" name="Нет"/>
+    <bpmn:sequenceFlow id="KTF_D18_Back" sourceRef="KT_D_NextEnt" targetRef="KT_D_MergeDB"/>
+    <bpmn:sequenceFlow id="KTF_D17_Yes" sourceRef="KT_D_GwDB" targetRef="KT_D_PublishWin" name="Да"/>
+    <bpmn:sequenceFlow id="KTF_D19" sourceRef="KT_D_PublishWin" targetRef="KT_D_End"/>
+  </bpmn:process>
+  <bpmn:process id="Process_KE_Ext_TB" name="Внешний контур (вне «Суперники»)" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_Process_KE_Ext_TB">
+      <bpmn:lane id="Lane_KE_TB_Sec" name="ДБ / ИБ (СЗ / КАСУД)">
+        <bpmn:flowNodeRef>KT_E_SecStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_E_SecCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_E_SecSend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_E_SecEnd</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_KE_TB_HR" name="ДКП (дипломы, кубки, награждение)">
+        <bpmn:flowNodeRef>KT_E_HRStart</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_E_HROrder</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KT_E_HREnd</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="KT_E_SecStart" name="Реестр КЭ от ДПБ ГО">
+      <bpmn:outgoing>KTF_E1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_KT_E_SecStart"/>
+    </bpmn:startEvent>
+    <bpmn:userTask id="KT_E_SecCheck" name="Проверить предприятия КЭ в ДБ / ИБ">
+      <bpmn:incoming>KTF_E1</bpmn:incoming>
+      <bpmn:outgoing>KTF_E2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="KT_E_SecSend" name="Направить решение в ДПБ ГО">
+      <bpmn:incoming>KTF_E2</bpmn:incoming>
+      <bpmn:outgoing>KTF_E3</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="KT_E_SecEnd" name="Проверка завершена">
+      <bpmn:incoming>KTF_E3</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="KT_E_HRStart" name="Итоговый реестр КЭ">
+      <bpmn:outgoing>KTF_E4</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_KT_E_HRStart"/>
+    </bpmn:startEvent>
+    <bpmn:userTask id="KT_E_HROrder" name="Подготовить дипломы, кубки и награждение">
+      <bpmn:incoming>KTF_E4</bpmn:incoming>
+      <bpmn:outgoing>KTF_E5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="KT_E_HREnd" name="Награждены">
+      <bpmn:incoming>KTF_E5</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="KTF_E1" sourceRef="KT_E_SecStart" targetRef="KT_E_SecCheck"/>
+    <bpmn:sequenceFlow id="KTF_E2" sourceRef="KT_E_SecCheck" targetRef="KT_E_SecSend"/>
+    <bpmn:sequenceFlow id="KTF_E3" sourceRef="KT_E_SecSend" targetRef="KT_E_SecEnd"/>
+    <bpmn:sequenceFlow id="KTF_E4" sourceRef="KT_E_HRStart" targetRef="KT_E_HROrder"/>
+    <bpmn:sequenceFlow id="KTF_E5" sourceRef="KT_E_HROrder" targetRef="KT_E_HREnd"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_pbiot-competition-team-to-be">
+    <bpmndi:BPMNPlane id="BPMNPlane_pbiot-competition-team-to-be" bpmnElement="Collab_pbiot-competition-team-to-be">
+      <bpmndi:BPMNShape id="Participant_KE_BR_TB_di" bpmnElement="Participant_KE_BR_TB" isHorizontal="true">
+        <dc:Bounds x="40" y="60" width="2900" height="370"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_KE_DPB_TB_di" bpmnElement="Participant_KE_DPB_TB" isHorizontal="true">
+        <dc:Bounds x="40" y="470" width="2900" height="380"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_KE_Ext_TB_di" bpmnElement="Participant_KE_Ext_TB" isHorizontal="true">
+        <dc:Bounds x="40" y="890" width="2900" height="260"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_KE_TB_HSE_di" bpmnElement="Lane_KE_TB_HSE" isHorizontal="true">
+        <dc:Bounds x="70" y="60" width="2870" height="230"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_KE_TB_BR_Comm_di" bpmnElement="Lane_KE_TB_BR_Comm" isHorizontal="true">
+        <dc:Bounds x="70" y="290" width="2870" height="140"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_KE_TB_DPB_Spec_di" bpmnElement="Lane_KE_TB_DPB_Spec" isHorizontal="true">
+        <dc:Bounds x="70" y="470" width="2870" height="250"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_KE_TB_DPB_Comm_di" bpmnElement="Lane_KE_TB_DPB_Comm" isHorizontal="true">
+        <dc:Bounds x="70" y="720" width="2870" height="130"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_KE_TB_Sec_di" bpmnElement="Lane_KE_TB_Sec" isHorizontal="true">
+        <dc:Bounds x="70" y="890" width="2870" height="130"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_KE_TB_HR_di" bpmnElement="Lane_KE_TB_HR" isHorizontal="true">
+        <dc:Bounds x="70" y="1020" width="2870" height="130"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_Start_di" bpmnElement="KT_B_Start">
+        <dc:Bounds x="162" y="127" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="120" y="168" width="120" height="26"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_GwPart_di" bpmnElement="KT_B_GwPart" isMarkerVisible="true">
+        <dc:Bounds x="280" y="120" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="250" y="92" width="110" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_NoPart_di" bpmnElement="KT_B_NoPart">
+        <dc:Bounds x="396" y="197" width="178" height="66"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_EndNoPart_di" bpmnElement="KT_B_EndNoPart">
+        <dc:Bounds x="612" y="212" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="575" y="251" width="110" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_MergeFill_di" bpmnElement="KT_B_MergeFill" isMarkerVisible="true">
+        <dc:Bounds x="410" y="120" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_Fill_di" bpmnElement="KT_B_Fill">
+        <dc:Bounds x="517" y="106" width="196" height="78"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_SendDPB_di" bpmnElement="KT_B_SendDPB">
+        <dc:Bounds x="930" y="108" width="170" height="74"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_End_di" bpmnElement="KT_B_End">
+        <dc:Bounds x="1142" y="127" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1110" y="168" width="100" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_UpStart_di" bpmnElement="KT_B_UpStart">
+        <dc:Bounds x="1662" y="147" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1620" y="118" width="120" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_UpSend_di" bpmnElement="KT_B_UpSend">
+        <dc:Bounds x="1772" y="127" width="186" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_UpEnd_di" bpmnElement="KT_B_UpEnd">
+        <dc:Bounds x="1997" y="147" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1965" y="188" width="100" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_Comm_di" bpmnElement="KT_B_Comm">
+        <dc:Bounds x="669" y="323" width="182" height="74"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_B_GwComm_di" bpmnElement="KT_B_GwComm" isMarkerVisible="true">
+        <dc:Bounds x="885" y="335" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="862" y="310" width="96" height="22"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_Start_di" bpmnElement="KT_D_Start">
+        <dc:Bounds x="127" y="537" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="95" y="578" width="100" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_Config_di" bpmnElement="KT_D_Config">
+        <dc:Bounds x="222" y="516" width="186" height="78"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_Publish_di" bpmnElement="KT_D_Publish">
+        <dc:Bounds x="447" y="518" width="166" height="74"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_CatchPkg_di" bpmnElement="KT_D_CatchPkg">
+        <dc:Bounds x="947" y="537" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="912" y="510" width="106" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_OwnFields_di" bpmnElement="KT_D_OwnFields">
+        <dc:Bounds x="1041" y="516" width="178" height="78"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_AutoCalc_di" bpmnElement="KT_D_AutoCalc">
+        <dc:Bounds x="1252" y="516" width="186" height="78"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_MergeCheck_di" bpmnElement="KT_D_MergeCheck" isMarkerVisible="true">
+        <dc:Bounds x="1470" y="530" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_Verify_di" bpmnElement="KT_D_Verify">
+        <dc:Bounds x="1548" y="518" width="164" height="74"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_GwVerify_di" bpmnElement="KT_D_GwVerify" isMarkerVisible="true">
+        <dc:Bounds x="1740" y="530" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1715" y="505" width="100" height="22"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_Adjust_di" bpmnElement="KT_D_Adjust">
+        <dc:Bounds x="1687" y="632" width="156" height="66"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_ReqFile_di" bpmnElement="KT_D_ReqFile">
+        <dc:Bounds x="1881" y="632" width="158" height="66"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_CatchFile_di" bpmnElement="KT_D_CatchFile">
+        <dc:Bounds x="2077" y="647" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2045" y="686" width="100" height="22"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_MergeComm_di" bpmnElement="KT_D_MergeComm" isMarkerVisible="true">
+        <dc:Bounds x="1890" y="530" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_MergeDB_di" bpmnElement="KT_D_MergeDB" isMarkerVisible="true">
+        <dc:Bounds x="2020" y="530" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_ExportDB_di" bpmnElement="KT_D_ExportDB">
+        <dc:Bounds x="2127" y="519" width="146" height="72"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_CatchDB_di" bpmnElement="KT_D_CatchDB">
+        <dc:Bounds x="2302" y="537" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2275" y="510" width="90" height="22"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_FixStatus_di" bpmnElement="KT_D_FixStatus">
+        <dc:Bounds x="2373" y="519" width="144" height="72"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_GwDB_di" bpmnElement="KT_D_GwDB" isMarkerVisible="true">
+        <dc:Bounds x="2555" y="530" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2530" y="505" width="100" height="22"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_NextEnt_di" bpmnElement="KT_D_NextEnt">
+        <dc:Bounds x="2496" y="632" width="168" height="66"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_PublishWin_di" bpmnElement="KT_D_PublishWin">
+        <dc:Bounds x="2661" y="517" width="168" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_End_di" bpmnElement="KT_D_End">
+        <dc:Bounds x="2857" y="537" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2825" y="578" width="100" height="26"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_D_Comm_di" bpmnElement="KT_D_Comm">
+        <dc:Bounds x="1810" y="748" width="210" height="74"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_E_SecStart_di" bpmnElement="KT_E_SecStart">
+        <dc:Bounds x="2152" y="937" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2115" y="978" width="110" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_E_SecCheck_di" bpmnElement="KT_E_SecCheck">
+        <dc:Bounds x="2232" y="919" width="156" height="72"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_E_SecSend_di" bpmnElement="KT_E_SecSend">
+        <dc:Bounds x="2413" y="919" width="134" height="72"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_E_SecEnd_di" bpmnElement="KT_E_SecEnd">
+        <dc:Bounds x="2577" y="937" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2545" y="978" width="100" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_E_HRStart_di" bpmnElement="KT_E_HRStart">
+        <dc:Bounds x="2592" y="1067" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2555" y="1108" width="110" height="24"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_E_HROrder_di" bpmnElement="KT_E_HROrder">
+        <dc:Bounds x="2677" y="1049" width="156" height="72"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KT_E_HREnd_di" bpmnElement="KT_E_HREnd">
+        <dc:Bounds x="2857" y="1067" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2830" y="1108" width="90" height="22"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="KTF_B1_di" bpmnElement="KTF_B1">
+        <di:waypoint x="198" y="145"/>
+        <di:waypoint x="280" y="145"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_B2_No_di" bpmnElement="KTF_B2_No">
+        <di:waypoint x="305" y="170"/>
+        <di:waypoint x="305" y="230"/>
+        <di:waypoint x="396" y="230"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="314" y="210" width="30" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_B3_di" bpmnElement="KTF_B3">
+        <di:waypoint x="574" y="230"/>
+        <di:waypoint x="612" y="230"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_B2_Yes_di" bpmnElement="KTF_B2_Yes">
+        <di:waypoint x="330" y="145"/>
+        <di:waypoint x="410" y="145"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="355" y="124" width="28" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_B4_di" bpmnElement="KTF_B4">
+        <di:waypoint x="460" y="145"/>
+        <di:waypoint x="517" y="145"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_B5_di" bpmnElement="KTF_B5">
+        <di:waypoint x="713" y="145"/>
+        <di:waypoint x="760" y="145"/>
+        <di:waypoint x="760" y="323"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_B6_di" bpmnElement="KTF_B6">
+        <di:waypoint x="851" y="360"/>
+        <di:waypoint x="885" y="360"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_B7_Rew_di" bpmnElement="KTF_B7_Rew">
+        <di:waypoint x="910" y="385"/>
+        <di:waypoint x="910" y="412"/>
+        <di:waypoint x="435" y="412"/>
+        <di:waypoint x="435" y="295"/>
+        <di:waypoint x="382" y="295"/>
+        <di:waypoint x="382" y="84"/>
+        <di:waypoint x="435" y="84"/>
+        <di:waypoint x="435" y="120"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="640" y="395" width="70" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_B7_Yes_di" bpmnElement="KTF_B7_Yes">
+        <di:waypoint x="935" y="360"/>
+        <di:waypoint x="1015" y="360"/>
+        <di:waypoint x="1015" y="182"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="955" y="340" width="28" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_B8_di" bpmnElement="KTF_B8">
+        <di:waypoint x="1100" y="145"/>
+        <di:waypoint x="1142" y="145"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_B9_di" bpmnElement="KTF_B9">
+        <di:waypoint x="1698" y="165"/>
+        <di:waypoint x="1772" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_B10_di" bpmnElement="KTF_B10">
+        <di:waypoint x="1958" y="165"/>
+        <di:waypoint x="1997" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D1_di" bpmnElement="KTF_D1">
+        <di:waypoint x="163" y="555"/>
+        <di:waypoint x="222" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D2_di" bpmnElement="KTF_D2">
+        <di:waypoint x="408" y="555"/>
+        <di:waypoint x="447" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D3_di" bpmnElement="KTF_D3">
+        <di:waypoint x="613" y="555"/>
+        <di:waypoint x="947" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D4_di" bpmnElement="KTF_D4">
+        <di:waypoint x="983" y="555"/>
+        <di:waypoint x="1041" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D5_di" bpmnElement="KTF_D5">
+        <di:waypoint x="1219" y="555"/>
+        <di:waypoint x="1252" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D6_di" bpmnElement="KTF_D6">
+        <di:waypoint x="1438" y="555"/>
+        <di:waypoint x="1470" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D7_di" bpmnElement="KTF_D7">
+        <di:waypoint x="1520" y="555"/>
+        <di:waypoint x="1548" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D8_di" bpmnElement="KTF_D8">
+        <di:waypoint x="1712" y="555"/>
+        <di:waypoint x="1740" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D9_Ok_di" bpmnElement="KTF_D9_Ok">
+        <di:waypoint x="1790" y="555"/>
+        <di:waypoint x="1890" y="555"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1815" y="534" width="48" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D9_Adj_di" bpmnElement="KTF_D9_Adj">
+        <di:waypoint x="1765" y="580"/>
+        <di:waypoint x="1765" y="632"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1695" y="602" width="64" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D9_File_di" bpmnElement="KTF_D9_File">
+        <di:waypoint x="1765" y="580"/>
+        <di:waypoint x="1765" y="610"/>
+        <di:waypoint x="1960" y="610"/>
+        <di:waypoint x="1960" y="632"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1840" y="578" width="76" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D10_Adj_di" bpmnElement="KTF_D10_Adj">
+        <di:waypoint x="1843" y="665"/>
+        <di:waypoint x="1865" y="665"/>
+        <di:waypoint x="1865" y="595"/>
+        <di:waypoint x="1915" y="595"/>
+        <di:waypoint x="1915" y="580"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D10_Req_di" bpmnElement="KTF_D10_Req">
+        <di:waypoint x="2039" y="665"/>
+        <di:waypoint x="2077" y="665"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D10_Back_di" bpmnElement="KTF_D10_Back">
+        <di:waypoint x="2095" y="647"/>
+        <di:waypoint x="2095" y="490"/>
+        <di:waypoint x="1495" y="490"/>
+        <di:waypoint x="1495" y="530"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D11_Comm_di" bpmnElement="KTF_D11_Comm">
+        <di:waypoint x="1915" y="580"/>
+        <di:waypoint x="1915" y="602"/>
+        <di:waypoint x="1862" y="602"/>
+        <di:waypoint x="1862" y="728"/>
+        <di:waypoint x="1915" y="728"/>
+        <di:waypoint x="1915" y="748"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D12_DB_di" bpmnElement="KTF_D12_DB">
+        <di:waypoint x="2020" y="785"/>
+        <di:waypoint x="2045" y="785"/>
+        <di:waypoint x="2045" y="580"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D13_di" bpmnElement="KTF_D13">
+        <di:waypoint x="2070" y="555"/>
+        <di:waypoint x="2127" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D14_di" bpmnElement="KTF_D14">
+        <di:waypoint x="2273" y="555"/>
+        <di:waypoint x="2302" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D15_di" bpmnElement="KTF_D15">
+        <di:waypoint x="2338" y="555"/>
+        <di:waypoint x="2373" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D16_di" bpmnElement="KTF_D16">
+        <di:waypoint x="2517" y="555"/>
+        <di:waypoint x="2555" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D17_No_di" bpmnElement="KTF_D17_No">
+        <di:waypoint x="2580" y="580"/>
+        <di:waypoint x="2580" y="632"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2516" y="605" width="30" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D18_Back_di" bpmnElement="KTF_D18_Back">
+        <di:waypoint x="2496" y="665"/>
+        <di:waypoint x="2160" y="665"/>
+        <di:waypoint x="2160" y="615"/>
+        <di:waypoint x="2045" y="615"/>
+        <di:waypoint x="2045" y="580"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D17_Yes_di" bpmnElement="KTF_D17_Yes">
+        <di:waypoint x="2605" y="555"/>
+        <di:waypoint x="2661" y="555"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2543" y="534" width="28" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_D19_di" bpmnElement="KTF_D19">
+        <di:waypoint x="2829" y="555"/>
+        <di:waypoint x="2857" y="555"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_E1_di" bpmnElement="KTF_E1">
+        <di:waypoint x="2188" y="955"/>
+        <di:waypoint x="2232" y="955"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_E2_di" bpmnElement="KTF_E2">
+        <di:waypoint x="2388" y="955"/>
+        <di:waypoint x="2413" y="955"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_E3_di" bpmnElement="KTF_E3">
+        <di:waypoint x="2547" y="955"/>
+        <di:waypoint x="2577" y="955"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_E4_di" bpmnElement="KTF_E4">
+        <di:waypoint x="2628" y="1085"/>
+        <di:waypoint x="2677" y="1085"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTF_E5_di" bpmnElement="KTF_E5">
+        <di:waypoint x="2833" y="1085"/>
+        <di:waypoint x="2857" y="1085"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTMF_Pub_di" bpmnElement="KTMF_Pub">
+        <di:waypoint x="530" y="518"/>
+        <di:waypoint x="530" y="450"/>
+        <di:waypoint x="180" y="450"/>
+        <di:waypoint x="180" y="163"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="290" y="432" width="130" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTMF_Pkg_di" bpmnElement="KTMF_Pkg">
+        <di:waypoint x="1015" y="182"/>
+        <di:waypoint x="1015" y="450"/>
+        <di:waypoint x="965" y="450"/>
+        <di:waypoint x="965" y="537"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="935" y="432" width="120" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTMF_ReqFile_di" bpmnElement="KTMF_ReqFile">
+        <di:waypoint x="1960" y="632"/>
+        <di:waypoint x="1960" y="450"/>
+        <di:waypoint x="1680" y="450"/>
+        <di:waypoint x="1680" y="183"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1780" y="432" width="90" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTMF_SendFile_di" bpmnElement="KTMF_SendFile">
+        <di:waypoint x="1865" y="203"/>
+        <di:waypoint x="1865" y="458"/>
+        <di:waypoint x="2095" y="458"/>
+        <di:waypoint x="2095" y="647"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1930" y="440" width="125" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTMF_ToDB_di" bpmnElement="KTMF_ToDB">
+        <di:waypoint x="2200" y="591"/>
+        <di:waypoint x="2200" y="868"/>
+        <di:waypoint x="2170" y="868"/>
+        <di:waypoint x="2170" y="937"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2120" y="850" width="130" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTMF_FromDB_di" bpmnElement="KTMF_FromDB">
+        <di:waypoint x="2480" y="919"/>
+        <di:waypoint x="2480" y="868"/>
+        <di:waypoint x="2320" y="868"/>
+        <di:waypoint x="2320" y="573"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2355" y="850" width="100" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KTMF_ToDKP_di" bpmnElement="KTMF_ToDKP">
+        <di:waypoint x="2745" y="593"/>
+        <di:waypoint x="2745" y="874"/>
+        <di:waypoint x="2680" y="874"/>
+        <di:waypoint x="2680" y="1042"/>
+        <di:waypoint x="2610" y="1042"/>
+        <di:waypoint x="2610" y="1067"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2655" y="856" width="130" height="16"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
